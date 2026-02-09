@@ -1,0 +1,166 @@
+## Problem: Best Balanced Split of an Arithmetic Progression
+
+You are given an arithmetic progression array `a` of length `n`:
+
+- `a[j] = k + (j-1) * d` for `1 ≤ j ≤ n` (in this order),
+
+where `n ≥ 2` and `k, d ≥ 1`.
+
+You must choose a split index `i` such that **both parts are non-empty**:
+
+- `1 ≤ i ≤ n-1`
+
+Define the imbalance of this split as
+
+\[
+x(i) = \left| (a_1 + a_2 + \dots + a_i) - (a_{i+1} + a_{i+2} + \dots + a_n) \right|.
+\]
+
+For each test case, output three values:
+
+1. `xmin` — the minimum possible value of `x(i)`
+2. `cnt` — the number of indices `i` that achieve `xmin`
+3. `i0` — the smallest index `i` that achieves `xmin`
+
+(For any integer `z`, `|z|` denotes the absolute value.)
+
+---
+
+### Input Format
+- The first line contains an integer `t` (`1 ≤ t ≤ 10^4`) — the number of test cases.
+- Each test case contains three integers `n, k, d` (`2 ≤ n ≤ 10^18`, `1 ≤ k, d ≤ 10^18`).
+
+### Output Format
+For each test case, print:
+```
+xmin cnt i0
+```
+
+---
+
+## Editorial
+
+Let `P(i)` be the sum of the first `i` elements (prefix sum), and let `S` be the total sum of the array.
+
+For a split at index `i` (`1 ≤ i ≤ n-1`):
+
+- prefix sum = `P(i)`
+- suffix sum = `S - P(i)`
+
+So the signed difference is
+\[
+g(i) = P(i) - (S - P(i)) = 2P(i) - S
+\]
+and the imbalance is
+\[
+x(i) = |g(i)|.
+\]
+
+### 1) Computing prefix sums in O(1)
+For the arithmetic progression
+\[
+a_j = k + (j-1)d,
+\]
+the sum of the first `m` terms is
+\[
+P(m) = \frac{m(2k + (m-1)d)}{2}.
+\]
+The total sum is `S = P(n)`.
+
+This is always an integer: if `m` is even then `m/2` is integer; if `m` is odd then `(m-1)` is even, so `(2k + (m-1)d)` is even.
+
+### 2) Monotonicity
+Since `d ≥ 1` and `k ≥ 1`, all terms are positive and the sequence is strictly increasing. Also,
+\[
+g(i+1) - g(i) = 2(P(i+1) - P(i)) = 2a_{i+1} > 0,
+\]
+so `g(i)` is **strictly increasing** with `i`.
+
+Therefore `|g(i)|` is minimized either:
+- at the point where `g(i)` crosses 0 (two neighboring indices), or
+- at the boundary `i = n-1` if `g(n-1) ≤ 0` (then all allowed `g(i) ≤ 0`, and because `g` increases, `|g(i)| = -g(i)` is minimized at the largest `i`, i.e. `n-1`).
+
+Also, `g(1) < 0` always:
+\[
+g(1) = 2k - S < 0
+\]
+because `S` includes at least `k + (k+d) = 2k + d > 2k`.
+
+### 3) Finding the optimum (binary search)
+If `g(n-1) ≤ 0`, the optimal split is uniquely `i = n-1`.
+
+Otherwise, we have `g(1) < 0` and `g(n-1) > 0`, so a crossing exists within `[1, n-1]`.
+Binary search for the largest `lo` such that `g(lo) ≤ 0`; then `hi = lo + 1` and `g(hi) > 0`.
+
+The minimum imbalance is:
+\[
+xmin = \min(|g(lo)|, |g(hi)|).
+\]
+- If both are equal, then there are two optimal indices (`cnt = 2`) and the smallest is `lo`.
+- Otherwise, the better one is unique.
+
+### Complexity
+Per test case: `O(log n)` time and `O(1)` memory.
+
+---
+
+## Reference Implementation (Python)
+
+```python
+import sys
+
+def pref_sum(m: int, k: int, d: int) -> int:
+    # Sum of first m terms of AP: k, k+d, ...
+    # P(m) = m * (2k + (m-1)d) / 2, always an integer.
+    return m * (2 * k + (m - 1) * d) // 2
+
+def solve() -> None:
+    data = sys.stdin.buffer.read().split()
+    t = int(data[0])
+    idx = 1
+    out_lines = []
+
+    for _ in range(t):
+        n = int(data[idx]); k = int(data[idx + 1]); d = int(data[idx + 2])
+        idx += 3
+
+        S = pref_sum(n, k, d)
+
+        def g(i: int) -> int:
+            return 2 * pref_sum(i, k, d) - S
+
+        last = n - 1  # allowed i are 1..n-1
+        g_last = g(last)
+
+        # If g(last) <= 0 then all g(i) <= 0 for i in [1, last],
+        # and |g(i)| = -g(i) is minimized at the largest i (strictly increasing g).
+        if g_last <= 0:
+            xmin = abs(g_last)
+            cnt = 1
+            i0 = last
+            out_lines.append(f"{xmin} {cnt} {i0}")
+            continue
+
+        # Now g(1) < 0 always, and g(last) > 0, so crossing exists.
+        lo, hi = 1, last  # invariant: g(lo) <= 0, g(hi) > 0
+
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if g(mid) <= 0:
+                lo = mid
+            else:
+                hi = mid
+
+        x_lo = abs(g(lo))
+        x_hi = abs(g(hi))
+        xmin = x_lo if x_lo < x_hi else x_hi
+        cnt = (1 if x_lo == xmin else 0) + (1 if x_hi == xmin else 0)
+        i0 = lo if x_lo <= x_hi else hi  # smallest index in case of tie
+
+        out_lines.append(f"{xmin} {cnt} {i0}")
+
+    sys.stdout.write("\n".join(out_lines))
+
+if __name__ == "__main__":
+    solve()
+```

@@ -1,0 +1,2 @@
+- AtCoder ABC067 C — **Splitting Pile** — `https://atcoder.jp/contests/abc067/tasks/arc078_a` ([atcoder.jp](https://atcoder.jp/contests/abc067/tasks/arc078_a?utm_source=openai))  
+- AtCoder ABC129 B — **Balance** — `https://atcoder.jp/contests/abc129/tasks/abc129_b` ([atcoder.jp](https://atcoder.jp/contests/abc129/tasks/abc129_b))

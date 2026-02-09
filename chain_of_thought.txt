@@ -1,0 +1,239 @@
+**[section_01]**
+Interpreting the statement by naming the sequence, the split, and the required outputs
+**[atomic_01_01]**
+Each test case defines an arithmetic progression of length $n$ where crate indices start at $1$. The value at position $j$ is:
+$$
+v_j = k + (j-1)d
+$$
+So the sequence is $k, k+d, k+2d, \dots, k+(n-1)d$.
+
+**[atomic_01_02]**
+A split is defined by choosing an index $i$ such that $1 \le i \le n-1$. This guarantees both parts are non-empty:
+- Left convoy: crates $1..i$
+- Right convoy: crates $i+1..n$
+
+**[atomic_01_03]**
+For any valid split index $i$, the unfairness is the absolute difference between the two convoy sums:
+$$
+U(i) = \left|\sum_{j=1}^{i} v_j - \sum_{j=i+1}^{n} v_j\right|
+$$
+The absolute value makes the metric symmetric: it does not matter which side is larger.
+
+**[atomic_01_04]**
+For each test case, we must output three values:
+- $u_{\min}$: the minimum unfairness over all valid split indices
+- $cnt$: how many split indices achieve $u_{\min}$
+- $i_0$: the smallest split index that achieves $u_{\min}$
+
+**[atomic_01_05]**
+The constraints allow very large inputs: $n, k, d$ can be up to $10^{18}$. This implies that convoy sums can become extremely large (on the order of $n^2 d$), so intermediate arithmetic must be treated carefully to avoid overflow in fixed-width integer settings.
+
+---
+
+**[section_02]**
+Constructing edge cases and test scenarios to validate outputs (without discussing solution methods)
+**[atomic_02_01]**
+Minimum-size case: $n=2$. There is exactly one valid split ($i=1$), so the output must always have $cnt=1$ and $i_0=1$. The unfairness becomes:
+$$
+U(1) = |v_1 - v_2| = |k - (k+d)| = d
+$$
+
+**[atomic_02_02]**
+Tie case: there may exist two different indices $i$ that produce the same minimum unfairness. In such cases, $cnt$ must be $2$, and $i_0$ must be the smaller of the two indices.
+
+**[atomic_02_03]**
+Cases where the best split is at an extreme (near $1$ or near $n-1$) should be tested. These occur when the progression is strongly skewed, for example when $d$ is very large, making later crates dominate.
+
+**[atomic_02_04]**
+Cases where the best split is near the middle should be tested, especially when $d$ is small and values grow slowly, making a near-equal partition more plausible.
+
+**[atomic_02_05]**
+Magnitude stress tests should include very large $n$ and large $k,d$ to ensure that output remains correct even when sums are far beyond $64$-bit range.
+
+**[atomic_02_06]**
+Small manual-verification tests (like $n \in \{3,4,5\}$ with small $k,d$) are useful to check whether $u_{\min}$, $cnt$, and $i_0$ match hand-computed convoy sums.
+
+---
+
+**[section_03]**
+Implementing brute force by recomputing both convoy sums for every split index
+**[atomic_03_01]**
+A straightforward approach is to enumerate every valid split index $i$ from $1$ to $n-1$. For each $i$, compute:
+- $L(i) = \sum_{j=1}^{i} v_j$
+- $R(i) = \sum_{j=i+1}^{n} v_j$
+Then compute $U(i) = |L(i) - R(i)|$, keep track of the minimum value, count occurrences, and store the smallest index achieving it.
+
+**[atomic_03_02]**
+This method directly follows the definition, which makes it easy to reason about correctness. It also naturally supports counting ties and choosing the smallest minimizing index.
+
+**[atomic_03_03]**
+The major drawback is computational cost: if we compute $L(i)$ and $R(i)$ from scratch by summing terms, that is $O(n)$ work per split index.
+
+**[atomic_03_04]**
+Since there are $n-1$ possible split indices, the overall time becomes $O(n^2)$ per test case. Space is $O(1)$ if we keep only running totals during each summation.
+
+**[atomic_03_05]**
+This fails immediately under the constraints: $n$ can be as large as $10^{18}$, so even iterating through indices is impossible, let alone recomputing sums inside each iteration.
+
+**[atomic_03_06]**
+The failure highlights a concrete inefficiency: adjacent splits share most of their summed terms, so recomputing sums from scratch wastes almost all the work. Any improved approach must reuse computation across indices.
+
+---
+
+**[section_04]**
+Refining to a single pass using incremental prefix sums and a known total sum
+**[atomic_04_01]**
+We can compute the total sum once:
+$$
+T = \sum_{j=1}^{n} v_j
+$$
+and then maintain a running prefix sum:
+$$
+P(i) = \sum_{j=1}^{i} v_j
+$$
+For each split index $i$, the convoy sums become $P(i)$ and $T - P(i)$.
+
+**[atomic_04_02]**
+Then unfairness can be computed as:
+$$
+U(i) = |P(i) - (T - P(i))| = |2P(i) - T|
+$$
+and $P(i)$ can be updated incrementally by adding the next term.
+
+**[atomic_04_03]**
+This reduces the per-test time to $O(n)$ because each index is processed in constant time, and only a single loop over $i=1..n-1$ is needed. Space remains $O(1)$.
+
+**[atomic_04_04]**
+Despite being much faster than $O(n^2)$, this still cannot handle $n=10^{18}$ because even $O(n)$ iterations are infeasible.
+
+**[atomic_04_05]**
+This failure suggests that even scanning all split positions is impossible; we must avoid iterating over indices and instead locate the best split using mathematical structure.
+
+---
+
+**[section_05]**
+Attempting to exploit monotonic behavior with block stepping to reduce checks
+**[atomic_05_01]**
+Introduce a signed difference (dropping the absolute value temporarily):
+$$
+G(i) = P(i) - (T - P(i)) = 2P(i) - T
+$$
+Then $U(i) = |G(i)|$. Understanding how $G(i)$ changes with $i$ can help avoid scanning all indices.
+
+**[atomic_05_02]**
+Between consecutive indices:
+$$
+G(i+1) - G(i) = 2(P(i+1) - P(i)) = 2v_{i+1}
+$$
+Because $k \ge 1$ and $d \ge 1$, every $v_{i+1} > 0$, so $G(i)$ is strictly increasing in $i$.
+
+**[atomic_05_03]**
+A trial improvement is block stepping: evaluate $G(i)$ at a coarse set of indices (for example, every $B$ steps) until the sign changes from negative to positive, then scan within the final block to find the best index precisely.
+
+**[atomic_05_04]**
+This performs about $\frac{n}{B}$ coarse checks plus up to $B$ fine checks, giving time complexity:
+$$
+O\left(\frac{n}{B} + B\right)
+$$
+Choosing $B \approx \sqrt{n}$ yields about $O(\sqrt{n})$ time per test case, with $O(1)$ space.
+
+**[atomic_05_05]**
+This is strictly better than $O(n)$ but still fails at $n=10^{18}$, because $\sqrt{10^{18}} = 10^9$ operations is too large, especially across many test cases.
+
+**[atomic_05_06]**
+The lesson is that strict monotonicity is powerful, but we must use it in a way that cuts the number of probes exponentially rather than polynomially.
+
+---
+
+**[section_06]**
+Applying binary search over split indices using closed-form arithmetic progression sums
+**[atomic_06_01]**
+Since $G(i)$ is strictly increasing, the predicate $G(i) \le 0$ is monotone in $i$. Therefore, we can binary search for the largest index $lo$ such that $G(lo) \le 0$, with $hi = lo+1$ satisfying $G(hi) > 0$.
+
+**[atomic_06_02]**
+To make each probe $O(1)$, compute prefix sums via the arithmetic progression formula:
+$$
+P(m) = \frac{m(2k + (m-1)d)}{2}
+$$
+and total sum $T = P(n)$. Then:
+$$
+G(i) = 2P(i) - T
+$$
+
+**[atomic_06_03]**
+The division by $2$ is always exact for integers in this formula, so computations can remain purely integral. This avoids floating-point precision issues when comparing $G(mid)$ with $0$ during the search.
+
+**[atomic_06_04]**
+A boundary shortcut is needed: if $G(n-1) \le 0$, then all valid indices have $G(i) \le 0$, so $|G(i)|$ is minimized at the largest valid index $i=n-1$. In that case, the answer is immediate without searching.
+
+**[atomic_06_05]**
+Otherwise, $G(1) < 0$ and $G(n-1) > 0$ guarantee a sign crossing within $[1, n-1]$. After binary search finds adjacent $lo$ and $hi$, the minimum unfairness must be attained by one (or both) of these two indices because they are closest to the zero crossing in a strictly increasing sequence.
+
+**[atomic_06_06]**
+Time complexity becomes $O(\log n)$ per test case due to binary search, with $O(1)$ extra space. This is fast enough for $n$ up to $10^{18}$ because $\log_2(10^{18}) \approx 60$ probes.
+
+---
+
+**[section_07]**
+Eliminating binary search by solving the zero-crossing as a quadratic and checking nearest indices
+**[atomic_07_01]**
+Binary search relies on monotonicity but still performs about $60$ probes per test. Because $P(i)$ is a quadratic function of $i$, we can go one step further: solve for the real-valued index where $G(i)=0$, then check the nearest valid integers. This aims to reduce the worst-case time from $O(\log n)$ to $O(1)$ arithmetic operations per test case.
+
+**[atomic_07_02]**
+Start from the equation $G(i)=0$:
+$$
+2P(i) - T = 0 \iff 2P(i) = T
+$$
+Using the closed form,
+$$
+2P(i) = i(2k + (i-1)d)
+$$
+and
+$$
+T = P(n) = \frac{n(2k + (n-1)d)}{2}
+$$
+So the equality becomes:
+$$
+i(2k + (i-1)d) = \frac{n(2k + (n-1)d)}{2}
+$$
+
+**[atomic_07_03]**
+Rewrite the left-hand side as a quadratic in $i$. Let:
+$$
+A = d,\quad B = 2k - d,\quad C = \frac{n(2k + (n-1)d)}{2}
+$$
+Then:
+$$
+i(2k + (i-1)d) = Ai^2 + Bi
+$$
+and the equation becomes:
+$$
+Ai^2 + Bi - C = 0
+$$
+
+**[atomic_07_04]**
+The positive real root is:
+$$
+r = \frac{-B + \sqrt{B^2 + 4AC}}{2A}
+$$
+Because $G(i)$ is strictly increasing, the integer minimizer of $|G(i)|$ over $i \in [1, n-1]$ must be among the closest integers to $r$ (after clamping to the valid range). Concretely, checking a small constant set such as $\{\lfloor r \rfloor-1,\lfloor r \rfloor,\lfloor r \rfloor+1,\lfloor r \rfloor+2\}$ (intersected with $[1,n-1]$) is sufficient to cover rounding and boundary effects.
+
+**[atomic_07_05]**
+To keep everything exact, we should compute the discriminant:
+$$
+D = B^2 + 4AC
+$$
+and take an integer square root $\lfloor \sqrt{D} \rfloor$ (for example, with an exact integer-square-root routine). This avoids floating-point errors that could otherwise cause us to pick the wrong neighboring indices around $r$.
+
+**[atomic_07_06]**
+Once a small candidate set of indices is generated, compute $U(i)=|2P(i)-T|$ for each candidate, then derive:
+- $u_{\min}$ as the minimum unfairness among candidates,
+- $cnt$ as how many candidates achieve $u_{\min}$ (taking care not to double-count duplicates),
+- $i_0$ as the smallest candidate index achieving $u_{\min}$.
+This directly matches the required output format.
+
+**[atomic_07_07]**
+This refinement improves worst-case time complexity to $O(1)$ per test case in terms of dependence on $n$, because it replaces the $\log n$ probe loop with a constant number of big-integer arithmetic operations and a constant-size candidate check. Extra space remains $O(1)$.
+
+**[atomic_07_08]**
+This approach also forces attention to numeric range: $A,B,C,D$ can be far larger than $64$-bit, so the arithmetic model must support large integers for intermediate products (for instance, arbitrary-precision integers). The key benefit over the $O(\log n)$ method is not just theoretical: it removes branching search logic and reduces the number of expensive large-integer evaluations of $P(i)$ and $G(i)$ to a constant.

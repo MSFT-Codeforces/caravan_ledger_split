@@ -1,0 +1,9 @@
+# Metadata
+**Category:** - Coding
+**Topic:** - Competitive Programming
+**Subtopic:** - ["Searching Algorithms", "Divide and Conquer", "Algorithm Complexity and Big O Notation", "Arrays and Lists"]
+**Difficulty:** - Hard
+**Languages:** - Python
+**Number of Approaches:** - 5, ($O(n^2)$ -> $O(n)$ -> $O(\sqrt{n})$ -> $O(\log n)$ -> $O(1)$)
+**Number of Chains:** - 7
+**Model-Breaking:** - True

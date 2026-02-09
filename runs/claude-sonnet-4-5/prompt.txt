@@ -1,0 +1,80 @@
+
+You are an expert competitive programmer. 
+You will be provided with a problem statement, first analyze the problem, then provide your solution in Python. 
+Consider edge cases, time complexity, and space complexity. 
+Make sure your solution handles all constraints mentioned in the problem. 
+Your final solution should be a complete, compilable Python program in a python codeblock.
+
+**Caravan Ledger Split**
+
+You are given $n$ cargo crates arranged in order from $1$ to $n$. Their values form an arithmetic progression:
+
+- crate $1$ has value $k$
+- each next crate increases by $d$
+
+So the value of crate $j$ is
+$$
+v_j = k + (j-1)\cdot d
+$$
+
+You must split the caravan into two **non-empty** convoys by choosing an index $i$ such that $1 \le i \le n-1$:
+
+- first convoy gets crates $1..i$
+- second convoy gets crates $i+1..n$
+
+Define the unfairness of a split at position $i$ as:
+$$
+U(i) = \left|\sum_{j=1}^{i} v_j - \sum_{j=i+1}^{n} v_j\right|
+$$
+
+For each test case, output:
+
+- $u_{\min}$: the minimum possible unfairness over all valid splits
+- $cnt$: the number of indices $i$ that achieve $u_{\min}$
+- $i_0$: the smallest index $i$ that achieves $u_{\min}$
+
+---
+
+**Input Format:-**
+
+The first line contains an integer $t$ — the number of test cases.
+
+Each of the next $t$ lines contains three integers $n, k, d$.
+
+---
+
+**Output Format:-**
+
+For each test case, print three integers:
+```
+umin cnt i0
+```
+
+---
+
+**Constraints:-**
+
+- $1 \le t \le 10^4$
+- $2 \le n \le 10^{18}$
+- $1 \le k \le 10^{18}$
+- $1 \le d \le 10^{18}$
+
+---
+
+**Examples:-**
+ - **Input:**
+```
+4
+5 3 2
+5 1 2
+4 1 1
+2 10 5
+```
+
+ - **Output:**
+```
+5 1 3
+7 2 3
+2 1 3
+5 1 1
+```

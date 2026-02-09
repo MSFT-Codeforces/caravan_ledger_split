@@ -1,0 +1,107 @@
+**Problem Statement**
+Klee has an array `a` of length `n`:
+
+`a = [k, k+1, k+2, ..., k+n-1]`  (in this order).
+
+Klee chooses an index `i` (`1 ≤ i ≤ n`) and defines
+
+`x = |(a1 + a2 + ... + ai) - (a(i+1) + ... + an)|`.
+
+Your task is to output the minimum possible value of `x` over all valid choices of `i`.
+
+(For any integer `z`, `|z|` denotes the absolute value.)
+
+**Input Format**
+- The first line contains an integer `t` (`1 ≤ t ≤ 10^4`) — the number of test cases.
+- Each test case contains two integers `n` and `k` (`2 ≤ n, k ≤ 10^9`) — the length of the array and its first element.
+
+**Output Format**
+For each test case, print the minimum possible value of `x` on its own line.
+
+**Examples**
+Input:
+```
+4
+2 2
+7 2
+5 3
+1000000000 1000000000
+```
+
+Output:
+```
+1
+5
+1
+347369930
+```
+
+**Editorial**
+Let the array be the consecutive integers from `L = k` to `R = k+n-1`.
+
+Choosing an index `i` is equivalent to choosing the value `A = a[i] = k+i-1` as the last element of the prefix:
+- Prefix sum = `L + (L+1) + ... + A`
+- Suffix sum = `(A+1) + ... + R`
+
+Define
+`g(A) = (sum from L to A) - (sum from A+1 to R)`.
+
+Then the required value for this split is `|g(A)|`, and we want the minimum of `|g(A)|` over `A ∈ [L, R]`.
+
+We can compute sums in O(1) using the arithmetic series formula:
+`sum(l, r) = (l + r) * (r - l + 1) / 2`.
+
+So:
+- `prefix = sum(L, A)`
+- `suffix = sum(A+1, R)`
+- `g(A) = prefix - suffix`
+
+As `A` increases, the prefix grows and the suffix shrinks, so `g(A)` is strictly increasing. Therefore, `|g(A)|` is minimized near where `g(A)` crosses 0.
+
+We binary search for the largest `A` such that `g(A) ≤ 0`. Let it be `A0`. Then the optimal answer must be:
+`min(|g(A0)|, |g(A0+1)|)` (in terms of adjacent candidates in the search interval),
+which in the implementation is `min(|g(lo)|, |g(hi)|)` after the binary search narrows to two neighbors.
+
+Time per test case is `O(log n)`.
+
+**Code**
+```python
+import sys
+
+def sum_arith(l: int, r: int) -> int:
+    """Sum of consecutive integers from l to r inclusive (l <= r)."""
+    if l > r:
+        return 0
+    return (l + r) * (r - l + 1) // 2
+
+def solve():
+    it = iter(sys.stdin.read().strip().split())
+    t = int(next(it))
+    out_lines = []
+
+    for _ in range(t):
+        n = int(next(it))
+        k = int(next(it))
+        L = k
+        R = k + n - 1
+
+        def g(A: int) -> int:
+            return sum_arith(L, A) - sum_arith(A + 1, R)
+
+        lo, hi = L, R
+        # In this problem (n >= 2), g(L) < 0 and g(R) > 0, so the crossing exists.
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if g(mid) <= 0:
+                lo = mid
+            else:
+                hi = mid
+
+        ans = min(abs(g(lo)), abs(g(hi)))
+        out_lines.append(str(ans))
+
+    sys.stdout.write("\n".join(out_lines))
+
+if __name__ == "__main__":
+    solve()
+```

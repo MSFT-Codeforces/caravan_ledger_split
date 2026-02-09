@@ -1,0 +1,75 @@
+### Corrected reasoning (with factual fixes)
+
+#### Key math behavior (what the test suite should leverage)
+For a split at index `i`, let `P(i)=∑_{j=1..i} v_j` and `T=∑_{j=1..n} v_j`. Then
+- `U(i) = |P(i) − (T−P(i))| = |2P(i) − T|`.
+- With `k≥1, d≥1`, the sequence is strictly increasing and positive, so `P(i)` is strictly increasing in `i`. Therefore `f(i)=2P(i)−T` is strictly increasing, and `U(i)=|f(i)|` is discrete “V-shaped” (unimodal).
+
+**Consequence:** the minimum unfairness is achieved by **either exactly one index** or **exactly two adjacent indices** (a tie around where `f(i)` changes sign). This should be explicitly tested (unique min / two-way tie / exact zero).
+
+---
+
+## 1) Input range boundaries
+You want cases that hit extremes and combinations:
+
+- **Minimum `n`**: `n=2`  
+  Only `i=1` is valid → checks “single split” handling and non-empty constraint.
+- **Maximum `n`**: `n≈10^18`  
+  Ensures solutions are `O(1)`/`O(log n)` and don’t iterate.
+- **Minimum `k,d`**: `k=1, d=1` baseline sanity.
+- **Extreme mixes**:
+  - huge `k`, small `d` (almost constant progression),
+  - small `k`, huge `d` (very steep progression),
+  - all three near max.
+
+---
+
+## 2) Structural edge cases
+Even though typical “sorted/reversed/all equal/duplicates” don’t apply (sequence is always strictly increasing since `d≥1`), there are still crucial structure-like cases:
+
+- **Best split at the left boundary**: optimal `i=1`  
+  Catches missing boundary evaluation and assumptions “optimum is near middle”.
+- **Best split at the right boundary**: optimal `i=n−1`  
+  Catches invalid use of `i=n` or forgetting to consider `n−1`.
+- **Exact balance (`umin=0`)**: there exists `i` with `2P(i)=T`  
+  Catches float-based solutions and equality handling.
+- **Two-adjacent-indices tie**: `U(i)=U(i+1)=umin`  
+  Validates `cnt=2` and `i0` being the smaller index.
+
+---
+
+## 3) Stress conditions (magnitude + performance)
+- **Max `t=10^4`** with a mix of easy and extreme cases to test throughput.
+- **Worst-case numeric magnitude is far larger than 1e36** (this is the key correction):
+  - `(n−1)·d` can be as large as `~10^36`
+  - total sum `T = n/2 * (2k + (n−1)d)` can be as large as `~10^54`
+  - intermediate products (if rearranged poorly) can also hit `~10^54`
+  - if someone forms quadratic discriminants/squares, values can reach **~10^108**
+  
+  So tests must force handling beyond 64-bit, and **even beyond signed 128-bit**.
+- **Worst cases for rounding/precision approaches**:
+  Any solution using `double/long double` to solve a quadratic or compare huge sums is at high risk: at magnitudes like `~10^54`, floating-point spacing is enormous relative to the “±1 index” decision. Include cases where the true optimum is sensitive (minimum occurs at `i` vs `i±1`, or exact tie).
+
+---
+
+## 4) Common implementation mistakes to target
+Design tests to expose:
+
+- **Overflow bugs**
+  - 64-bit overflow is guaranteed on large cases.
+  - **128-bit overflow is also possible** because sums can reach `~10^54` (exceeds ~`10^38` max of signed 128-bit).
+  Tests should include near-max parameters to break these.
+- **Off-by-one in progression**: using `k + j·d` instead of `k + (j−1)·d`. Small `n` with nontrivial `d` catches this.
+- **Wrong arithmetic series formula**: mixing `(i−1)d` vs `i·d`.
+- **Bad `/2` handling due to integer division**
+  - Writing `P(i) = (i/2) * (2k + (i−1)d)` fails for odd `i`.
+  Include cases where the optimal `i` is odd.
+- **Not checking neighboring candidates**
+  If `i*` is estimated (binary search / quadratic), correct solutions must check `i*` and nearby indices (and clamp to `[1, n−1]`). Include cases where the minimizer is at `i*+1` or a two-index tie.
+- **Tie reporting mistakes**
+  Ensure cases where `cnt=2` and verify `i0` is the smaller index.
+
+---
+
+## 5) Invalid input
+Not needed: the problem guarantees valid inputs within constraints, and `n≥2` ensures a split always exists.

@@ -1,0 +1,220 @@
+**1. Problem Understanding**
+
+For each test case, there are $n$ crates with values forming an arithmetic progression:
+$$
+v_j = k + (j-1)d
+$$
+We must choose a split index $i$ with $1 \le i \le n-1$:
+- left convoy gets crates $1..i$
+- right convoy gets crates $i+1..n$
+
+The unfairness of a split is:
+$$
+U(i) = \left|\sum_{j=1}^{i} v_j - \sum_{j=i+1}^{n} v_j\right|
+$$
+
+We must output:
+- $u_{\min} = \min_{1 \le i \le n-1} U(i)$
+- $cnt$: the number of indices achieving $u_{\min}$
+- $i_0$: the smallest index achieving $u_{\min}$
+
+Using prefix sums $P(i) = \sum_{j=1}^{i} v_j$ and total sum $T = \sum_{j=1}^{n} v_j$:
+$$
+U(i) = |2P(i) - T|
+$$
+Define $G(i) = 2P(i) - T$. Since $G(i+1) - G(i) = 2v_{i+1} > 0$, $G(i)$ is strictly increasing, so the minimum of $|G(i)|$ is attained at the endpoint $i=n-1$ (if $G(n-1) \le 0$) or at one of the two indices around the zero crossing.
+
+---
+
+**2. Optimal Approach**
+
+1. Compute arithmetic progression sums in $O(1)$:
+   $$
+   P(m) = \frac{m(2k + (m-1)d)}{2}
+   $$
+   and $T = P(n)$.
+
+2. For any split index $i$, compute:
+   $$
+   G(i) = 2P(i) - T,\quad U(i) = |G(i)|
+   $$
+
+3. Let $last = n-1$.
+   - If $G(last) \le 0$, then $G(i) \le 0$ for all valid $i$, and the best split is uniquely $i=last$.
+   - Otherwise, binary search the largest index `low_index` such that $G(\text{low\_index}) \le 0$.
+     Let `high_index = low_index + 1`. The optimum is among these two indices only.
+     Compare $|G(\text{low\_index})|$ and $|G(\text{high\_index})|$ to get
+     $u_{\min}$, `optimal_count`, and the smallest optimal index.
+
+---
+
+**3. Code**
+```python
+import sys
+
+
+def prefix_sum(term_count: int, first_value: int, difference: int) -> int:
+    """
+    Compute the sum of the first `term_count` terms of an arithmetic progression.
+
+    The progression is: first_value, first_value + difference, ...
+
+    Args:
+        term_count: Number of terms to sum (non-negative integer).
+        first_value: The first term of the progression.
+        difference: Common difference between consecutive terms.
+
+    Returns:
+        The integer sum of the first `term_count` terms.
+    """
+    linear_factor = 2 * first_value + (term_count - 1) * difference
+    return term_count * linear_factor // 2
+
+
+def signed_difference(
+    split_index: int,
+    first_value: int,
+    difference: int,
+    total_sum: int,
+) -> int:
+    """
+    Compute G(i) = 2 * P(i) - T for a given split index i.
+
+    Args:
+        split_index: Split position i (1 <= i <= n-1).
+        first_value: The first term k.
+        difference: The common difference d.
+        total_sum: Total sum T = P(n).
+
+    Returns:
+        The signed difference G(i).
+    """
+    left_sum = prefix_sum(split_index, first_value, difference)
+    return 2 * left_sum - total_sum
+
+
+def solve_test_case(crate_count: int, first_value: int, difference: int) -> str:
+    """
+    Solve one test case and return the formatted answer.
+
+    Args:
+        crate_count: Number of crates n (n >= 2).
+        first_value: The first crate value k.
+        difference: The common difference d.
+
+    Returns:
+        A string formatted as "umin cnt i0".
+    """
+    total_sum = prefix_sum(crate_count, first_value, difference)
+    last_index = crate_count - 1
+
+    last_signed = signed_difference(
+        last_index, first_value, difference, total_sum
+    )
+    if last_signed <= 0:
+        return f"{abs(last_signed)} 1 {last_index}"
+
+    low_index = 1
+    high_index = last_index
+
+    while high_index - low_index > 1:
+        middle_index = (low_index + high_index) // 2
+        middle_signed = signed_difference(
+            middle_index, first_value, difference, total_sum
+        )
+        if middle_signed <= 0:
+            low_index = middle_index
+        else:
+            high_index = middle_index
+
+    low_unfairness = abs(
+        signed_difference(low_index, first_value, difference, total_sum)
+    )
+    high_unfairness = abs(
+        signed_difference(high_index, first_value, difference, total_sum)
+    )
+
+    minimum_unfairness = min(low_unfairness, high_unfairness)
+    optimal_count = int(low_unfairness == minimum_unfairness) + int(
+        high_unfairness == minimum_unfairness
+    )
+    smallest_index = low_index if low_unfairness <= high_unfairness else high_index
+
+    return f"{minimum_unfairness} {optimal_count} {smallest_index}"
+
+
+def main() -> None:
+    """
+    Read input, solve all test cases, and write outputs.
+    """
+    tokens = sys.stdin.buffer.read().split()
+    test_count = int(tokens[0])
+
+    token_index = 1
+    outputs: list = []
+
+    for case_number in range(test_count):
+        crate_count = int(tokens[token_index])
+        first_value = int(tokens[token_index + 1])
+        difference = int(tokens[token_index + 2])
+        token_index += 3
+
+        outputs.append(solve_test_case(crate_count, first_value, difference))
+
+    sys.stdout.write("\n".join(outputs))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**4. Code Explanation**
+
+- `prefix_sum(term_count, first_value, difference)` computes
+  $$
+  P(m) = \frac{m(2k + (m-1)d)}{2}
+  $$
+  using integer arithmetic.
+
+- `signed_difference(split_index, ...)` computes:
+  $$
+  G(i) = 2P(i) - T
+  $$
+  and the unfairness is `abs(G(i))`.
+
+- If `G(n-1) <= 0`, then all valid $G(i)$ are non-positive (because $G$ is
+  increasing), so the minimum unfairness occurs uniquely at `i = n - 1`.
+
+- Otherwise, binary search finds adjacent indices `low_index` and `high_index`
+  such that:
+  $$
+  G(\text{low\_index}) \le 0 < G(\text{high\_index})
+  $$
+  The minimum of $|G(i)|$ must be attained by one (or both) of these indices.
+  The code compares the two unfairness values, counts ties, and picks the
+  smaller index in case of equality.
+
+Example flow (high level):
+- Compute `total_sum`.
+- Evaluate `G(n-1)`.
+- If needed, binary search to get `low_index` and `high_index`.
+- Evaluate two unfairness values and format `"umin cnt i0"`.
+
+---
+
+**5. Time and Space Complexity**
+
+Per test case:
+- Time: $O(\log n)$ due to binary search (at most about $60$ iterations for
+  $n \le 10^{18}$)
+- Space: $O(1)$ auxiliary space
+
+---
+
+**6. Conclusion**
+
+The solution converts the unfairness into $|2P(i) - T|$, uses the strict
+monotonicity of the signed difference to restrict the optimum to at most two
+adjacent indices around the zero crossing, and finds them via binary search with
+$O(1)$ arithmetic progression sum queries. This meets the constraints even for
+very large $n$.

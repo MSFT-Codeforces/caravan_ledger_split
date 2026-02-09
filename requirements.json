@@ -1,0 +1,15 @@
+{
+  "original": "https://www.codeforces.com/problemset/problem/2009/E",
+  "title": "Caravan Ledger Split",
+  "tags": [
+    "Searching Algorithms",
+    "Divide and Conquer",
+    "Algorithm Complexity and Big O Notation",
+    "Arrays and Lists"
+  ],
+  "model_breaking": true,
+  "time": 1,
+  "space": 32,
+  "new_colab_link": "https://colab.research.google.com/drive/1bjpg-7RM9dbutLUhmI5Nnu4h5Xjr3HnU",
+  "github_link": "https://github.com/MSFT-Codeforces/caravan_ledger_split"
+}
