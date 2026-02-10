@@ -27,14 +27,48 @@ The constraints allow very large inputs: $n, k, d$ can be up to $10^{18}$. This 
 ---
 
 **[section_02]**
-Constructing edge cases and test scenarios to validate outputs (without discussing solution methods)
+Explaining the provided sample test cases (and then listing additional scenario tests)
 **[atomic_02_01]**
-Minimum-size case: $n=2$. There is exactly one valid split ($i=1$), so the output must always have $cnt=1$ and $i_0=1$. The unfairness becomes:
+**Sample 1 (from the statement).** Input is $n=20, k=1, d=1$, so the crate values are:
 $$
-U(1) = |v_1 - v_2| = |k - (k+d)| = d
+1,2,3,\dots,20
 $$
+The total sum is:
+$$
+T = 1+2+\dots+20 = \frac{20\cdot 21}{2} = 210
+$$
+For a split at index $i$, the left convoy sum is the prefix $P(i)=1+2+\dots+i=\frac{i(i+1)}{2}$ and the right convoy sum is $T-P(i)$, so the unfairness is:
+$$
+U(i) = |P(i) - (T-P(i))| = |2P(i)-T|
+$$
+The statement’s output claims `0 1 14`. Check $i=14$:
+$$
+P(14)=\frac{14\cdot 15}{2}=105,\quad T-P(14)=210-105=105
+$$
+So:
+$$
+U(14)=|105-105|=0
+$$
+This matches $u_{\min}=0$. Because an unfairness of $0$ is the smallest possible value, no other split can be better; here it occurs at exactly one index (so $cnt=1$), and the smallest minimizer is $i_0=14$.
 **[atomic_02_02]**
-Tie case: there may exist two different indices $i$ that produce the same minimum unfairness. In such cases, $cnt$ must be $2$, and $i_0$ must be the smaller of the two indices.
+**Sample 2 (from the statement).** Input is $n=15, k=2, d=2$, so the crate values are:
+$$
+2,4,6,\dots,30
+$$
+The total sum of an arithmetic progression is:
+$$
+T=\frac{n}{2}\bigl(2k+(n-1)d\bigr)=\frac{15}{2}(4+28)=240
+$$
+The statement’s output claims `20 1 10`. Check $i=10$:
+the left convoy gets $2,4,\dots,20$, which is $2(1+2+\dots+10)$, hence
+$$
+P(10)=2\cdot\frac{10\cdot 11}{2}=110,\quad T-P(10)=240-110=130
+$$
+So:
+$$
+U(10)=|110-130|=20
+$$
+This matches the reported $u_{\min}=20$ for the sample, with a unique minimizing index (so $cnt=1$) and smallest minimizer $i_0=10$.
 **[atomic_02_03]**
 Cases where the best split is at an extreme (near $1$ or near $n-1$) should be tested. These occur when the progression is strongly skewed, for example when $d$ is very large, making later crates dominate.
 **[atomic_02_04]**
@@ -138,9 +172,21 @@ $$
 **[atomic_06_03]**
 The division by $2$ is always exact for integers in this formula, so computations can remain purely integral. This avoids floating-point precision issues when comparing $G(mid)$ with $0$ during the search.
 **[atomic_06_04]**
-A boundary shortcut is needed: if $G(n-1) \le 0$, then all valid indices have $G(i) \le 0$, so $|G(i)|$ is minimized at the largest valid index $i=n-1$. In that case, the answer is immediate without searching.
+Boundary cases must be handled explicitly (this revises any earlier intuition that a sign change is guaranteed). Because $G(i)$ is strictly increasing, there are only three possibilities over the valid range $i\in[1,n-1]$:
+- If $G(1)\ge 0$, then for every valid $i$ we have $G(i)\ge G(1)\ge 0$, hence $|G(i)|=G(i)$. Since $G(i)$ is increasing, $|G(i)|$ is also increasing, so the minimum occurs at the smallest valid index $i=1$ (answer is immediate).
+- If $G(n-1)\le 0$, then for every valid $i$ we have $G(i)\le G(n-1)\le 0$, hence $|G(i)|=-G(i)$. Since $G(i)$ is increasing, $-G(i)$ is decreasing, so the minimum occurs at the largest valid index $i=n-1$ (answer is immediate).
+- Otherwise, the values cross from negative to positive somewhere in between, and a search for that crossing is warranted.
 **[atomic_06_05]**
-Otherwise, $G(1) < 0$ and $G(n-1) > 0$ guarantee a sign crossing within $[1, n-1]$. After binary search finds adjacent $lo$ and $hi$, the minimum unfairness must be attained by one (or both) of these two indices because they are closest to the zero crossing in a strictly increasing sequence.
+If neither boundary case applies, then necessarily $G(1)<0$ and $G(n-1)>0$, which guarantees at least one sign crossing inside $[1,n-1]$. Binary search can find adjacent indices $lo$ and $hi=lo+1$ such that:
+$$
+G(lo)\le 0 \quad\text{and}\quad G(hi)>0.
+$$
+Because $G$ is strictly increasing, the minimizer(s) of $U(i)=|G(i)|$ must be among these two neighbors closest to the zero level:
+- Compute $U(lo)=|G(lo)|$ and $U(hi)=|G(hi)|$.
+- If $U(lo)<U(hi)$, then $(u_{\min},cnt,i_0)=(U(lo),1,lo)$.
+- If $U(hi)<U(lo)$, then $(u_{\min},cnt,i_0)=(U(hi),1,hi)$.
+- If $U(lo)=U(hi)$, then there is a two-way tie across the crossing, so $(u_{\min},cnt,i_0)=(U(lo),2,lo)$.
+Additionally, since strict increase implies there can be **at most one** index with $G(i)=0$, an exact-zero case (if it occurs at all) yields $u_{\min}=0$ with $cnt=1$ at that unique index.
 **[atomic_06_06]**
 Time complexity becomes $O(\log n)$ per test case due to binary search, with $O(1)$ extra space. This is fast enough for $n$ up to $10^{18}$ because $\log_2(10^{18}) \approx 60$ probes.
 

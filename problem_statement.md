@@ -1,6 +1,4 @@
-**Caravan Ledger Split**
-
-Time Limit: **1 seconds**
+Time Limit: **1 second**
 
 Memory Limit: **32 MB**
 
@@ -81,6 +79,7 @@ umin cnt i0
 ```
 
 **Note:-**
+
 In the first example, $n=20,k=1,d=1$, so the values are $1,2,\dots,20$ with total sum
 $$
 T=\frac{20\cdot 21}{2}=210.
@@ -91,7 +90,7 @@ $$
 $$
 so both convoys sum to $105$ and the unfairness is $U(14)=|105-105|=0$. Hence $u_{\min}=0$, it is achieved by exactly one index ($cnt=1$), and the smallest such index is $i_0=14$.
 
-In the first example, $n=15,k=2,d=2$, so the values are $2,4,6,\dots,30$ with total sum
+In the second example, $n=15,k=2,d=2$, so the values are $2,4,6,\dots,30$ with total sum
 $$
 T=\frac{15}{2}\bigl(2\cdot 2+(15-1)\cdot 2\bigr)=240.
 $$
@@ -103,4 +102,4 @@ so the suffix sum is $240-110=130$ and
 $$
 U(10)=|110-130|=20.
 $$
-Checking nearby splits shows no smaller unfairness occurs, so $u_{\min}=20$, $cnt=1$, and $i_0=10$.
+Checking nearby splits shows no smaller unfairness occurs, so $u_{\min}=20$, $cnt=1$, and $i_0=10$ (the smallest index achieving $u_{\min}$; if there were ties, we would report the smallest minimizer).
